@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление посещаемостью</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <h1>📊 Система учета посещаемости</h1>
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-number" th:text="${totalRecords}">0</span>
+                <span class="stat-label">Всего записей</span>
+            </div>
+            <div class="stat-item" th:each="stat : ${statusStats}">
+                <span class="stat-number" th:text="${stat.value}">0</span>
+                <span class="stat-label" th:text="${stat.key}"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Поиск -->
+    <div class="search-section">
+        <form th:action="@{/attendance/search}" method="get" class="search-form">
+            <input type="text" name="name" th:value="${searchQuery}"
+                   placeholder="Поиск по имени..." class="search-input">
+            <button type="submit" class="btn btn-search">🔍 Поиск</button>
+            <a th:href="@{/attendance}" class="btn btn-secondary" th:if="${searchQuery}">Очистить</a>
+        </form>
+    </div>
+
+    <div class="form-section">
+        <h2 th:text="${attendance.id != null} ? 'Редактировать запись' : 'Добавить новую запись'">
+            Добавить новую запись
+        </h2>
+
+        <form th:action="${attendance.id != null} ?
+                          @{/attendance/update/{id}(id=${attendance.id})} :
+                          @{/attendance/add}"
+              method="post" class="attendance-form">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="personName">ФИО сотрудника:</label>
+                    <input type="text" id="personName" name="personName"
+                           th:value="${attendance.personName}"
+                           required class="form-input"
+                           placeholder="Введите ФИО">
+                </div>
+
+                <div class="form-group">
+                    <label for="event">Мероприятие/Событие:</label>
+                    <input type="text" id="event" name="event"
+                           th:value="${attendance.event}"
+                           required class="form-input"
+                           placeholder="Название мероприятия">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="date">Дата:</label>
+                    <input type="date" id="date" name="date"
+                           th:value="${attendance.date}"
+                           required class="form-input">
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Статус:</label>
+                    <select id="status" name="status" required class="form-input">
+                        <option value="">Выберите статус</option>
+                        <option value="Присутствовал" th:selected="${attendance.status == 'Присутствовал'}">✅ Присутствовал</option>
+                        <option value="Присутствовала" th:selected="${attendance.status == 'Присутствовала'}">✅ Присутствовала</option>
+                        <option value="Отсутствовал" th:selected="${attendance.status == 'Отсутствовал'}">❌ Отсутствовал</option>
+                        <option value="Отсутствовала" th:selected="${attendance.status == 'Отсутствовала'}">❌ Отсутствовала</option>
+                        <option value="Опоздал" th:selected="${attendance.status == 'Опоздал'}">⚠️ Опоздал</option>
+                        <option value="Опоздала" th:selected="${attendance.status == 'Опоздала'}">⚠️ Опоздала</option>
+                        <option value="Отпуск" th:selected="${attendance.status == 'Отпуск'}">🏖️ Отпуск</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="notes">Примечания:</label>
+                <textarea id="notes" name="notes"
+                          class="form-input textarea"
+                          placeholder="Дополнительная информация..."
+                          th:text="${attendance.notes}"></textarea>
+            </div>
+
+            <div class="form-buttons">
+                <button type="submit" class="btn btn-primary">
+                        <span th:text="${attendance.id != null} ? 'Обновить' : 'Добавить'">
+                            Добавить
+                        </span>
+                </button>
+                <a th:href="@{/attendance}" class="btn btn-secondary"
+                   th:if="${attendance.id != null}">Отмена</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-section">
+        <h2>Журнал посещаемости</h2>
+        <div th:if="${#lists.isEmpty(attendanceList)}" class="no-data">
+            <th:block th:if="${searchQuery}">
+                По запросу "<span th:text="${searchQuery}"></span>" ничего не найдено
+            </th:block>
+            <th:block th:unless="${searchQuery}">
+                Записей о посещаемости пока нет. Добавьте первую запись!
+            </th:block>
+        </div>
+        <div class="attendance-grid" th:unless="${#lists.isEmpty(attendanceList)}">
+            <div th:each="record : ${attendanceList}" class="attendance-card">
+                <div class="attendance-header">
+                    <h3 th:text="${record.personName}"></h3>
+                    <div class="attendance-status"
+                         th:style="'background-color: ' + ${record.statusColor}"
+                         th:text="${record.statusIcon + ' ' + record.status}">
+                    </div>
+                </div>
+
+                <div class="attendance-info">
+                    <div class="info-item">
+                        <span class="info-label">📅 Дата:</span>
+                        <span class="info-value" th:text="${record.date}"></span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">🎯 Мероприятие:</span>
+                        <span class="info-value" th:text="${record.event}"></span>
+                    </div>
+                </div>
+
+                <div class="attendance-notes" th:if="${record.notes}">
+                    <p><strong>Примечания:</strong> <span th:text="${record.notes}"></span></p>
+                </div>
+
+                <div class="attendance-actions">
+                    <a th:href="@{/attendance/edit/{id}(id=${record.id})}"
+                       class="btn btn-edit">✏️ Редактировать</a>
+                    <a th:href="@{/attendance/delete/{id}(id=${record.id})}"
+                       class="btn btn-delete"
+                       onclick="return confirm('Удалить эту запись?')">🗑️ Удалить</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>Система учета посещаемости - Вариант 5</p>
+    </footer>
+</div>
+</body>
+</html>
